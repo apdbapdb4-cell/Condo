@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <title>CONDO - Login/Register</title>
+  <style>
+    body {
+      margin: 0;
+      height: 100vh;
+      background: linear-gradient(to bottom, #003366, #000000);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-family: Arial, sans-serif;
+      overflow: hidden;
+    }
+    /* ชื่อเว็บไซต์ตรงกลางด้านบน */
+    #site-title {
+      text-align: center;
+      font-size: 32px;
+      font-weight: bold;
+      color: #ffffff;
+      text-shadow: 2px 2px 5px rgba(0,0,0,0.5);
+      position: absolute;
+      top: 20px;
+      width: 100%;
+      z-index: 5;
+    }
+    .container {
+      background: rgba(255,255,255,0.8);
+      padding: 30px;
+      border-radius: 15px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+      width: 320px;
+      text-align: center;
+      position: relative;
+      z-index: 2;
+    }
+    h2 { margin-bottom: 20px; color:#003366; }
+    input {
+      width: 90%;
+      padding: 10px;
+      margin: 8px 0;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      outline: none;
+    }
+    input:focus { border-color:#003366; }
+    button {
+      width: 95%;
+      padding: 10px;
+      margin: 10px 0;
+      border: none;
+      border-radius: 8px;
+      background: #003366;
+      color: white;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    button:active { background: red; }
+    .toggle-password {
+      position: relative;
+      float: right;
+      margin-top: -32px;
+      margin-right: 20px;
+      cursor: pointer;
+    }
+    a {
+      color: #003366;
+      cursor: pointer;
+      display: block;
+      margin-top: 10px;
+    }
+    /* ดาวตก */
+    .shooting-star {
+      position: absolute;
+      top: 0;
+      width: 3px;
+      height: 80px;
+      background: linear-gradient(white, rgba(255,255,255,0));
+      animation: fall 5s linear infinite;
+      opacity: 0;
+    }
+    @keyframes fall {
+      0% { transform: translate(0,0) rotate(45deg); opacity:1; }
+      100% { transform: translate(300px,600px) rotate(45deg); opacity:0; }
+    }
+  </style>
+</head>
+<body>
+  <div id="site-title">CONDO</div>
+
+  <div class="container" id="form-container">
+    <h2 id="form-title">ลงชื่อเข้าใช้</h2>
+    <div id="login-form">
+      <input type="text" id="login-email" placeholder="อีเมล"><br>
+      <input type="password" id="login-password" placeholder="รหัสผ่าน">
+      <span class="toggle-password" onclick="togglePassword('login-password')">👁️</span><br>
+      <button onclick="login()">เข้าสู่ระบบ</button>
+      <a onclick="showForgot()">ลืมรหัสผ่าน?</a>
+      <a onclick="showRegister()">ยังไม่มีบัญชี? สร้างบัญชี</a>
+    </div>
+
+    <div id="register-form" style="display:none;">
+      <input type="text" id="reg-name" placeholder="ชื่อผู้ใช้"><br>
+      <input type="text" id="reg-email" placeholder="อีเมล"><br>
+      <input type="password" id="reg-password" placeholder="รหัสผ่าน (>=6 ตัว มีตัวเลข+อักษร)">
+      <span class="toggle-password" onclick="togglePassword('reg-password')">👁️</span><br>
+      <button onclick="register()">สร้างบัญชี</button>
+      <a onclick="showLogin()">มีบัญชีแล้ว? ลงชื่อเข้าใช้</a>
+    </div>
+
+    <div id="otp-form" style="display:none;">
+      <p>กรอกรหัส OTP ที่ส่งไปยังโทรศัพท์ของคุณ</p>
+      <input type="text" id="otp-code" placeholder="OTP"><br>
+      <button onclick="verifyOtp()">ยืนยัน</button>
+    </div>
+
+    <div id="forgot-form" style="display:none;">
+      <p>ใส่อีเมลเพื่อรีเซ็ตรหัสผ่าน</p>
+      <input type="text" id="forgot-email" placeholder="อีเมล"><br>
+      <button onclick="sendResetOtp()">ส่ง OTP รีเซ็ต</button>
+      <a onclick="showLogin()">ย้อนกลับ</a>
+    </div>
+
+    <div id="reset-form" style="display:none;">
+      <p>ใส่ OTP ที่ได้รับ</p>
+      <input type="text" id="reset-otp" placeholder="OTP"><br>
+      <input type="password" id="new-password" placeholder="รหัสผ่านใหม่ (>=6 ตัว มีตัวเลข+อักษร)">
+      <span class="toggle-password" onclick="togglePassword('new-password')">👁️</span><br>
+      <button onclick="resetPassword()">รีเซ็ตรหัสผ่าน</button>
+    </div>
+  </div>
+
+  <script>
+    let users = JSON.parse(localStorage.getItem("users")) || {};
+    let currentOtp = "";
+    let resetEmail = "";
+
+    function showRegister(){
+      document.getElementById("form-title").innerText="สร้างบัญชี";
+      document.getElementById("login-form").style.display="none";
+      document.getElementById("register-form").style.display="block";
+      document.getElementById("otp-form").style.display="none";
+      document.getElementById("forgot-form").style.display="none";
+      document.getElementById("reset-form").style.display="none";
+    }
+    function showLogin(){
+      document.getElementById("form-title").innerText="ลงชื่อเข้าใช้";
+      document.getElementById("login-form").style.display="block";
+      document.getElementById("register-form").style.display="none";
+      document.getElementById("otp-form").style.display="none";
+      document.getElementById("forgot-form").style.display="none";
+      document.getElementById("reset-form").style.display="none";
+    }
+    function showForgot(){
+      document.getElementById("form-title").innerText="ลืมรหัสผ่าน";
+      document.getElementById("login-form").style.display="none";
+      document.getElementById("register-form").style.display="none";
+      document.getElementById("otp-form").style.display="none";
+      document.getElementById("forgot-form").style.display="block";
+      document.getElementById("reset-form").style.display="none";
+    }
+
+    function togglePassword(id){
+      let field=document.getElementById(id);
+      field.type = field.type === "password" ? "text" : "password";
+    }
+
+    function validEmail(email){
+      return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    }
+    function validPassword(pass){
+      return /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{6,}$/.test(pass);
+    }
+
+    function register(){
+      let name=document.getElementById("reg-name").value.trim();
+      let email=document.getElementById("reg-email").value.trim();
+      let pass=document.getElementById("reg-password").value;
+      if(!name||!email||!pass){alert("กรอกข้อมูลให้ครบ");return;}
+      if(!validEmail(email)){alert("อีเมลไม่ถูกต้อง");return;}
+      if(!validPassword(pass)){alert("รหัสผ่านต้อง >=6 ตัว และมีทั้งตัวอักษรและตัวเลข");return;}
+      if(users[email]){alert("อีเมลนี้มีบัญชีแล้ว");return;}
+      currentOtp=Math.floor(100000+Math.random()*900000);
+      alert("OTP ของคุณคือ: "+currentOtp+" (จำลอง)");
+      users[email]={name:name,password:pass};
+      localStorage.setItem("users",JSON.stringify(users));
+      document.getElementById("register-form").style.display="none";
+      document.getElementById("otp-form").style.display="block";
+    }
+
+    function verifyOtp(){
+      let code=document.getElementById("otp-code").value;
+      if(code==currentOtp){
+        window.location.href="https://fairyanime.net/one-piece-allnew/";
+      } else { alert("OTP ไม่ถูกต้อง"); }
+    }
+
+    function login(){
+      let email=document.getElementById("login-email").value.trim();
+      let pass=document.getElementById("login-password").value;
+      if(users[email] && users[email].password===pass){
+        alert("เข้าสู่ระบบสำเร็จ");
+        window.location.href="https://fairyanime.net/one-piece-allnew/";
+      } else {
+        alert("อีเมลหรือรหัสผ่านไม่ถูกต้อง");
+      }
+    }
+
+    function sendResetOtp(){
+      let email=document.getElementById("forgot-email").value.trim();
+      if(!validEmail(email)){alert("อีเมลไม่ถูกต้อง");return;}
+      if(!users[email]){alert("ไม่พบบัญชีนี้");return;}
+      resetEmail=email;
+      currentOtp=Math.floor(100000+Math.random()*900000);
+      alert("OTP รีเซ็ตคือ: "+currentOtp+" (จำลอง)");
+      document.getElementById("forgot-form").style.display="none";
+      document.getElementById("reset-form").style.display="block";
+    }
+
+    function resetPassword(){
+      let code=document.getElementById("reset-otp").value;
+      let newPass=document.getElementById("new-password").value;
+      if(code!=currentOtp){alert("OTP ไม่ถูกต้อง");return;}
+      if(!validPassword(newPass)){alert("รหัสผ่านต้อง >=6 ตัว และมีทั้งตัวอักษรและตัวเลข");return;}
+      users[resetEmail].password=newPass;
+      localStorage.setItem("users",JSON.stringify(users));
+      alert("รีเซ็ตรหัสผ่านสำเร็จ");
+      showLogin();
+    }
+
+    // สร้างดาวตก
+    function createStar(){
+      let star=document.createElement("div");
+      star.className="shooting-star";
+      star.style.left=Math.random()*window.innerWidth+"px";
+      document.body.appendChild(star);
+      setTimeout(()=>{star.remove();},5000);
+    }
+    setInterval(createStar,6000);
+  </script>
+</body>
+</html>
